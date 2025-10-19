@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>企業LOGO設計生成器</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Caveat&family=Sofia&family=Orbitron&family=Playfair+Display&family=Montserrat&family=Oswald&family=Cormorant+Garamond&family=Balsamiq+Sans&family=Staatliches&family=UnifrakturMaguntia&family=Roboto+Mono&family=Kalam&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #f8fafc;
+        }
+        .hidden { display: none; }
+        .modal-enter { animation: fadeIn 0.3s ease-out forwards; }
+        .modal-leave { animation: fadeOut 0.3s ease-in forwards; }
+        .modal-content-enter { animation: scaleIn 0.3s ease-out forwards; }
+        .modal-content-leave { animation: scaleOut 0.3s ease-in forwards; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes fadeOut { from { opacity: 1; } to { opacity: 0; } }
+        @keyframes scaleIn { from { transform: scale(0.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        @keyframes scaleOut { from { transform: scale(1); opacity: 1; } to { transform: scale(0.9); opacity: 0; } }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-800">
+
+    <!-- Enlarge Preview Modal -->
+    <div id="enlarge-preview-modal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+        <div id="modal-content" class="relative">
+            <img id="enlarged-image" src="" alt="放大預覽" class="max-w-[90vw] max-h-[90vh] rounded-lg shadow-2xl" />
+            <button id="close-modal-btn" class="absolute -top-4 -right-4 w-10 h-10 bg-white rounded-full flex items-center justify-center text-gray-800 hover:scale-110 transition-transform shadow-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+            </button>
+        </div>
+    </div>
+    
+    <!-- Error Message -->
+    <div id="error-message" class="hidden fixed top-5 z-50 p-4 bg-red-100 text-red-800 border border-red-300 rounded-lg shadow-lg flex justify-between items-center w-11/12 max-w-2xl left-1/2 -translate-x-1/2">
+        <span id="error-text"></span>
+        <button id="close-error-btn" class="ml-4 font-bold p-1 rounded-full hover:bg-black/10">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>
+        </button>
+    </div>
+
+    <div class="min-h-screen flex flex-col items-center p-4 sm:p-6 md:p-8 pb-20">
+        <div class="w-full max-w-4xl mx-auto">
+            <header class="text-center my-10">
+                <h1 class="text-4xl sm:text-5xl font-black tracking-tight text-gray-900">TONY STUDIO</h1>
+                <h2 class="text-teal-600 text-2xl sm:text-3xl font-bold mt-2">企業LOGO設計生成器</h2>
+                <p class="mt-4 text-base sm:text-lg text-gray-600 max-w-2xl mx-auto">只需五個步驟，AI就能為您的品牌打造專業、獨特的視覺標誌。</p>
+            </header>
+
+            <main class="flex flex-col gap-6">
+                <!-- Step 1: Basic Info -->
+                <section class="mb-6 p-6 bg-white rounded-xl border border-gray-200 shadow-md">
+                    <h3 class="text-xl font-bold mb-4 text-teal-600 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-teal-600 text-white font-bold text-lg">1</span>基本資訊</h3>
+                    <p class="text-sm text-gray-600 mb-4 -mt-2">這是構成 Logo 視覺核心的文字基礎，請確保名稱正確無誤。</p>
+                    <div class="text-sm text-yellow-800 bg-yellow-50 p-3 rounded-lg mb-4 border border-yellow-200">⚠️ <strong>重要提示</strong>：目前的 AI 模型對於繁體中文的處理尚不完美，直接生成中文 Logo 可能會出現亂碼或字體變形。為了達到最佳效果，強烈建議您<strong>使用英文</strong>作為品牌名稱。</div>
+                    <div class="space-y-4">
+                        <input id="brandName" type="text" placeholder="公司 / 品牌名稱 (必填，建議使用英文)" class="w-full bg-gray-50 border border-gray-300 text-gray-900 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                        <input id="slogan" type="text" placeholder="品牌標語 / Slogan (選填)" class="w-full bg-gray-50 border border-gray-300 text-gray-900 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                    </div>
+                </section>
+
+                <!-- Step 2: Brand Positioning -->
+                <section class="mb-6 p-6 bg-white rounded-xl border border-gray-200 shadow-md">
+                    <h3 class="text-xl font-bold mb-4 text-teal-600 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-teal-600 text-white font-bold text-lg">2</span>品牌定位</h3>
+                    <p class="text-sm text-gray-600 mb-4 -mt-2">定義您的品牌是誰、為誰服務。這將決定 Logo 所要傳達的核心訊息與情感。</p>
+                    <div class="space-y-4">
+                        <div>
+                            <p class="font-bold text-gray-700 mb-3">產業類別 (必填)</p>
+                            <select id="industry" class="w-full bg-white border border-gray-300 text-gray-900 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                <option value="" disabled selected>選擇您的產業類別</option>
+                            </select>
+                        </div>
+                        <div id="custom-industry-container" class="hidden">
+                            <input id="customIndustry" type="text" placeholder="請輸入您的產業類別 (必填)" class="w-full bg-gray-50 border border-gray-300 text-gray-900 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                        </div>
+                        <div class="space-y-3">
+                            <p class="font-bold text-gray-700 mb-3">品牌個性 (必填，最多選8項)</p>
+                            <div id="personality-container"></div>
+                            <p id="personality-counter" class="text-xs text-gray-500 mt-2 text-right">已選 0 / 8</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Step 3: Visual Style -->
+                <section class="mb-6 p-6 bg-white rounded-xl border border-gray-200 shadow-md">
+                    <h3 class="text-xl font-bold mb-4 text-teal-600 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-teal-600 text-white font-bold text-lg">3</span>視覺風格</h3>
+                    <p class="text-sm text-gray-600 mb-4 -mt-2">將品牌個性轉化為具體的視覺語言。您在此的選擇，將直接塑造 Logo 的外觀與感受。</p>
+                    <div class="space-y-6">
+                        <div>
+                            <p class="font-bold text-gray-700 mb-3">偏好顏色風格 (必填，單選)</p>
+                            <div id="color-style-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+                            <div class="flex items-center gap-2 mt-4">
+                                <label for="color-picker" class="text-sm font-medium text-gray-700">或自訂顏色:</label>
+                                <input type="color" id="color-picker" value="#2DD4BF" class="w-8 h-8 rounded border-none bg-transparent cursor-pointer"/>
+                                <button id="add-custom-color-btn" class="px-4 py-1 text-sm bg-gray-200 text-gray-700 hover:bg-gray-300 rounded-lg font-semibold">新增</button>
+                            </div>
+                            <div id="custom-colors-container" class="flex flex-wrap gap-2 mt-2"></div>
+                        </div>
+                        <div>
+                            <p class="font-bold text-gray-700 mb-3">字體風格 (必填)</p>
+                            <div id="font-style-container" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-3"></div>
+                        </div>
+                        <div>
+                            <p class="font-bold text-gray-700 mb-3">圖像風格 (必填)</p>
+                            <div id="icon-style-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+                            <p id="icon-style-counter" class="text-xs text-gray-500 mt-2 text-right">已選 0 / 10</p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Step 4: Use Cases -->
+                <section class="mb-6 p-6 bg-white rounded-xl border border-gray-200 shadow-md">
+                    <h3 class="text-xl font-bold mb-4 text-teal-600 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-teal-600 text-white font-bold text-lg">4</span>Logo 應用場景</h3>
+                    <p class="text-sm text-gray-600 mb-4 -mt-2">預先設想 Logo 未來將在哪裡展示。這有助於在第二階段生成更貼近真實需求的預覽圖。</p>
+                    <div>
+                        <p class="font-bold text-gray-700 mb-3">選擇您想預覽的 Mockup 場景 (選填)</p>
+                        <div id="use-cases-container" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2"></div>
+                        <div class="flex items-center gap-2 mt-4">
+                            <input id="custom-use-case-input" type="text" placeholder="輸入自訂場景，例如：水壺" class="w-full bg-gray-50 border border-gray-300 text-gray-900 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500"/>
+                            <button id="add-custom-use-case-btn" class="px-4 py-2 text-sm whitespace-nowrap bg-gray-200 text-gray-700 hover:bg-gray-300 rounded-lg font-semibold">新增場景</button>
+                        </div>
+                        <div id="selected-use-cases-container" class="flex flex-wrap gap-2 mt-3 min-h-[2rem]"></div>
+                    </div>
+                </section>
+
+                <!-- Step 5: Additional Info -->
+                <section class="mb-6 p-6 bg-white rounded-xl border border-gray-200 shadow-md">
+                    <h3 class="text-xl font-bold mb-4 text-teal-600 flex items-center gap-3"><span class="flex items-center justify-center w-8 h-8 rounded-full bg-teal-600 text-white font-bold text-lg">5</span>附加資訊 (選填)</h3>
+                    <p class="text-sm text-gray-600 mb-4 -mt-2">若您已有明確的靈感或特定要求，請在此提供給 AI。越清晰的指令，越能獲得滿意的結果。</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <div id="image-uploader-preview" class="aspect-video bg-gray-100 rounded-lg flex items-center justify-center relative border-2 border-dashed border-gray-300 mb-4">
+                                <p class="text-gray-500 text-sm">上傳喜歡的 Logo 或想避免的風格</p>
+                            </div>
+                            <button id="upload-image-btn" class="w-full px-6 py-2 rounded-lg font-semibold tracking-wider uppercase transition-all duration-300 bg-gray-200 text-gray-700 hover:bg-gray-300">上傳參考圖片</button>
+                            <input type="file" id="image-file-input" accept="image/png, image/jpeg" class="hidden" />
+                        </div>
+                        <textarea id="specialRequests" placeholder="請填寫特殊要求。例如：&#10;“希望 Logo 有山的元素”&#10;“避免使用紅色”" rows="6" class="w-full bg-gray-50 border border-gray-300 text-gray-900 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-teal-500"></textarea>
+                    </div>
+                </section>
+
+                <!-- Generate Logos Button -->
+                <div class="mt-4 text-center p-6 bg-white rounded-xl border border-gray-200 shadow-md">
+                    <button id="generate-logos-btn" class="w-full max-w-sm mx-auto text-lg py-3 px-6 rounded-lg font-semibold tracking-wider uppercase transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 bg-teal-600 text-white hover:bg-teal-700">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z" /></svg>
+                        <span id="generate-logos-btn-text">STEP 1: 生成 LOGO 設計</span>
+                    </button>
+                </div>
+            </main>
+
+            <!-- Results Section -->
+            <div id="results-section" class="hidden">
+                 <div class="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center my-8 mt-16">
+                    <h2 id="logos-header" class="text-2xl sm:text-3xl font-bold text-gray-900 text-center sm:text-left"></h2>
+                    <button id="download-all-logos-btn" class="hidden px-6 py-2 rounded-lg font-semibold tracking-wider uppercase transition-all duration-300 bg-gray-200 text-gray-700 hover:bg-gray-300 items-center justify-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+                        <span>下載全部 LOGO (ZIP)</span>
+                    </button>
+                </div>
+                <div id="logo-results-container" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"></div>
+
+                <div id="generate-mockups-btn-container" class="hidden mt-12 text-center p-6 bg-white rounded-xl border border-gray-200 shadow-md">
+                     <button id="generate-mockups-btn" class="w-full max-w-sm mx-auto text-lg py-3 px-6 rounded-lg font-semibold tracking-wider uppercase transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 bg-teal-600 text-white hover:bg-teal-700">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z" /></svg>
+                        <span id="generate-mockups-btn-text">STEP 2: 生成 Mockup 預覽</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mockups Section -->
+            <div id="mockups-section" class="hidden">
+                 <div class="flex flex-col gap-4 sm:flex-row sm:justify-between sm:items-center my-8 mt-16">
+                    <h2 class="text-2xl sm:text-3xl font-bold text-gray-900 text-center sm:text-left">STEP 2: Mockup 應用場景預覽</h2>
+                     <button id="download-all-mockups-btn" class="hidden px-6 py-2 rounded-lg font-semibold tracking-wider uppercase transition-all duration-300 bg-gray-200 text-gray-700 hover:bg-gray-300 items-center justify-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+                        <span>下載全部 Mockup (ZIP)</span>
+                    </button>
+                </div>
+                <div id="mockup-results-container" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4"></div>
+            </div>
+
+            <footer class="text-center mt-16 text-gray-500 text-sm">
+                <p class="font-semibold text-gray-600">創作者：TONY YANG 楊文澤 老師</p>
+                <p class="mt-2 max-w-3xl mx-auto text-xs sm:text-sm">這套AI LOGO生成架構融合了品牌行銷、設計美學與AI創作的實戰精華。請尊重智慧財產權，讓我們一起在AI的魔法世界中，快樂學習，不斷成長！</p>
+            </footer>
+        </div>
+    </div>
+
+<script type="module">
+// --- ICONS ---
+const icons = {
+    sparkles: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09ZM18.259 8.715 18 9.75l-.259-1.035a3.375 3.375 0 0 0-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 0 0 2.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 0 0 2.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 0 0-2.456 2.456ZM16.894 20.567 16.5 21.75l-.394-1.183a2.25 2.25 0 0 0-1.423-1.423L13.5 18.75l1.183-.394a2.25 2.25 0 0 0 1.423-1.423l.394-1.183.394 1.183a2.25 2.25 0 0 0 1.423 1.423l1.183.394-1.183.394a2.25 2.25 0 0 0-1.423 1.423Z" /></svg>`,
+    xmark: (size = 'w-6 h-6') => `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="${size}"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" /></svg>`,
+    download: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>`,
+    arrowPath: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 11.667 0l3.181-3.183m-4.991-2.691v4.992h-4.992m0 0-3.181-3.183a8.25 8.25 0 0 1 11.667 0l3.181 3.183" /></svg>`,
+    eye: `<svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-5 h-5"><path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 0 1 0-.639l4.418-5.52a1.011 1.011 0 0 1 1.415 0l2.215 2.77a1.011 1.011 0 0 1 0 1.278l-2.215 2.77a1.012 1.012 0 0 1-1.415 0L2.036 12.322Z" /><path stroke-linecap="round" stroke-linejoin="round" d="M11.964 12.322a1.012 1.012 0 0 1 0-.639l4.418-5.52a1.011 1.011 0 0 1 1.415 0l2.215 2.77a1.011 1.011 0 0 1 0 1.278l-2.215 2.77a1.012 1.012 0 0 1-1.415 0L11.964 12.322Z" /></svg>`,
+    loadingSpinner: `<div class="animate-spin rounded-full h-5 w-5 border-t-2 border-b-2 border-current"></div>`,
+    loadingSpinnerLarge: `<div class="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-teal-500"></div>`,
+};
+
+// --- DATA DEFINITIONS ---
+const options = {
+    industry: [
+        { value: '餐飲業', label: '餐飲業' }, { value: '教育業', label: '教育業' },
+        { value: '顧問業', label: '顧問業' }, { value: '製造業', label: '製造業' },
+        { value: '零售業', label: '零售業' }, { value: '科技業', label: '科技業' },
+        { value: '服務業', label: '服務業' }, { value: '時尚業', label: '時尚業' },
+        { value: '健康/醫療', label: '健康/醫療' }, { value: '不動產', label: '不動產' },
+        { value: '自訂...', label: '自訂...' },
+    ],
+    personality: {
+        '真誠 (Sincerity)': ['誠懇', '友善', '健康', '親切', '值得信任'],
+        '興奮 (Excitement)': ['年輕', '大膽', '活潑', '有趣', '富想像力', '創新'],
+        '能力 (Competence)': ['專業', '可靠', '有效率', '自信', '聰明', '成功'],
+        '高尚 (Sophistication)': ['高雅', '迷人', '時尚', '精緻', '奢華', '有品味'],
+        '強悍 (Ruggedness)': ['堅毅', '戶外', '強壯', '男性化', '自然', '粗獷'],
+    },
+    colorStyle: [
+        { value: '科技藍 (Tech Blue)', label: '科技藍', description: '藍、灰、白組合，營造專業、信賴與未來感。' },
+        { value: '尊爵黑金 (Noble Black & Gold)', label: '尊爵黑金', description: '黑、金、灰組合，展現奢華、精緻與權威感。' },
+        { value: '熱情暖橘 (Passionate Orange)', label: '熱情暖橘', description: '橘、紅、黃組合，帶來溫暖、活力與食慾。' },
+        { value: '大地綠意 (Earthy Green)', label: '大地綠意', description: '綠、棕、米白組合，傳達自然、健康與平和。' },
+        { value: '活力亮彩 (Vibrant Brights)', label: '活力亮彩', description: '黃、青、桃紅組合，充滿創意、趣味與年輕感。' },
+        { value: '柔和粉彩 (Soft Pastels)', label: '柔和粉彩', description: '淡粉、淺藍、薄荷綠組合，散發溫柔、優雅與寧靜。' },
+        { value: '沉穩灰調 (Calm Grays)', label: '沉穩灰調', description: '深灰、淺灰、藍色點綴，表現穩定、知性與極簡。' },
+        { value: '多元彩虹 (Diverse Rainbow)', label: '多元彩虹', description: '使用多種顏色組合，適合包容、多元與創新的品牌。' }
+    ],
+    fontStyle: [
+        { value: '現代無襯線', label: '現代無襯線', imageUrl: 'https://placehold.co/300x100/e5e7eb/1f2937?text=Sans-serif&font=sans-serif' }, 
+        { value: '傳統襯線', label: '傳統襯線', imageUrl: 'https://placehold.co/300x100/e5e7eb/1f2937?text=Serif&font=serif' },
+        { value: '手寫風格', label: '手寫風格', imageUrl: 'https://placehold.co/300x100/e5e7eb/1f2937?text=Handwriting&font=caveat' },
+        { value: '圓潤可愛', label: '圓潤可愛', imageUrl: 'https://placehold.co/300x100/e5e7eb/1f2937?text=Rounded&font=sofia' },
+        { value: '科技感', label: '科技感', imageUrl: 'https://placehold.co/300x100/e5e7eb/1f2937?text=Futuristic&font=orbitron' },
+        { value: '復古風格', label: '復古風格', imageUrl: 'https://placehold.co/300x100/e5e7eb/1f2937?text=Retro&font=playfair-display' },
+        { value: '極簡主義', label: '極簡主義', imageUrl: 'https://placehold.co/300x100/e5e7eb/1f2937?text=Minimalist&font=montserrat' },
+        { value: '粗獷力量', label: '粗獷力量', imageUrl: 'https://placehold.co/300x100/e5e7eb/1f2937?text=BOLD&font=oswald' },
+        { value: '優雅奢華', label: '優雅奢華', imageUrl: 'https://placehold.co/300x100/e5e7eb/1f2937?text=Elegant&font=cormorant-garamond' },
+        { value: '活潑童趣', label: '活潑童趣', imageUrl: 'https://placehold.co/300x100/e5e7eb/1f2937?text=Playful&font=balsamiq-sans' },
+        { value: '模板字', label: '模板字', imageUrl: 'https://placehold.co/300x100/e5e7eb/1f2937?text=STENCIL&font=staatliches' },
+        { value: '哥德式', label: '哥德式', imageUrl: 'https://placehold.co/300x100/e5e7eb/1f2937?text=Gothic&font=unifrakturmaguntia' },
+        { value: '等寬字', label: '等寬字', imageUrl: 'https://placehold.co/300x100/e5e7eb/1f2937?text=Monospaced&font=roboto-mono' },
+        { value: '筆刷感', label: '筆刷感', imageUrl: 'https://placehold.co/300x100/e5e7eb/1f2937?text=Brush&font=kalam' },
+        { value: 'AI智慧生成', label: 'AI智慧生成', imageUrl: 'https://placehold.co/300x100/e5e7eb/1f2937?text=AI%20Choice✨&font=montserrat' },
+    ],
+    iconStyle: [
+        { value: '抽象幾何', label: '抽象幾何', description: '由點、線、面等幾何圖形構成，不具備具體形象，適合傳達科技感、效率與現代感。' },
+        { value: '字母組合', label: '字母組合', description: '將品牌縮寫字母藝術化，融合成一個圖形，適合傳達高雅、精緻與個人化風格。' },
+        { value: '吉祥物', label: '吉祥物', description: '創造一個具體的角色形象來代表品牌，能有效傳達親和力、友善與趣味性。' },
+        { value: '極簡線條', label: '極簡線條', description: '用最少的、流暢的線條勾勒出富有象徵意義的圖形，傳達簡約、優雅與效率。' },
+        { value: '徽章印章', label: '徽章印章', description: '將品牌名稱與圖形整合在一個封閉形狀中，傳達權威、傳統與信賴感。' },
+        { value: '動態未來感', label: '動態未來感', description: '帶有速度感、流動感或科技漸層效果的圖形，適合傳達創新、前衛與速度感。' },
+        { value: '負空間', label: '負空間', description: '巧妙利用背景或圖形間的空白，形成第二個隱藏圖像，充滿巧思與深度。' },
+        { value: '文字標誌', label: '文字標誌 (Wordmark)', description: '將品牌名稱本身作為Logo主體，透過獨特的字體設計來呈現，簡潔且直接。' },
+        { value: '組合標誌', label: '組合標誌 (Combination)', description: '結合圖像與文字標誌，是最常見的類型，兼具識別度與訊息傳達。' },
+        { value: '自然有機', label: '自然有機 (Organic)', description: '從自然界汲取靈感，使用如葉子、水滴、山脈等元素，傳達環保、健康。' },
+    ],
+    useCases: [
+        { value: '官網', label: '官網' }, { value: '名片', label: '名片' },
+        { value: 'T-shirt', label: 'T-shirt' }, { value: '托特包', label: '托特包' },
+        { value: '環保袋', label: '環保袋' }, { value: '帽子', label: '帽子' },
+        { value: '馬克杯', label: '馬克杯' }, { value: '筆記本', label: '筆記本' },
+        { value: '筆', label: '筆' }, { value: '名片夾', label: '名片夾' },
+        { value: '社群媒體頭像', label: '社群媒體頭像' }, { value: '店面招牌', label: '店面招牌' },
+        { value: '產品包裝', label: '產品包裝' },
+    ],
+};
+
+// --- GLOBAL STATE ---
+let state = {
+    brandName: '',
+    slogan: '',
+    industry: '',
+    customIndustry: '',
+    personality: [],
+    colorStyle: '',
+    customColors: [],
+    fontStyle: '',
+    iconStyle: [],
+    useCases: [],
+    referenceImage: null,
+    specialRequests: '',
+    
+    generationStep: 'form', // 'form', 'logos', 'mockups'
+    selectedLogoIndex: null,
+    generatedLogos: [],
+    generatedMockups: [],
+    isGeneratingLogos: false,
+    isGeneratingMockups: false,
+};
+
+// --- DOM ELEMENTS ---
+const dom = {
+    brandName: document.getElementById('brandName'),
+    slogan: document.getElementById('slogan'),
+    industry: document.getElementById('industry'),
+    customIndustryContainer: document.getElementById('custom-industry-container'),
+    customIndustry: document.getElementById('customIndustry'),
+    personalityContainer: document.getElementById('personality-container'),
+    personalityCounter: document.getElementById('personality-counter'),
+    colorStyleContainer: document.getElementById('color-style-container'),
+    colorPicker: document.getElementById('color-picker'),
+    addCustomColorBtn: document.getElementById('add-custom-color-btn'),
+    customColorsContainer: document.getElementById('custom-colors-container'),
+    fontStyleContainer: document.getElementById('font-style-container'),
+    iconStyleContainer: document.getElementById('icon-style-container'),
+    iconStyleCounter: document.getElementById('icon-style-counter'),
+    useCasesContainer: document.getElementById('use-cases-container'),
+    customUseCaseInput: document.getElementById('custom-use-case-input'),
+    addCustomUseCaseBtn: document.getElementById('add-custom-use-case-btn'),
+    selectedUseCasesContainer: document.getElementById('selected-use-cases-container'),
+    imageUploaderPreview: document.getElementById('image-uploader-preview'),
+    uploadImageBtn: document.getElementById('upload-image-btn'),
+    imageFileInput: document.getElementById('image-file-input'),
+    specialRequests: document.getElementById('specialRequests'),
+    generateLogosBtn: document.getElementById('generate-logos-btn'),
+    generateLogosBtnText: document.getElementById('generate-logos-btn-text'),
+    resultsSection: document.getElementById('results-section'),
+    logosHeader: document.getElementById('logos-header'),
+    downloadAllLogosBtn: document.getElementById('download-all-logos-btn'),
+    logoResultsContainer: document.getElementById('logo-results-container'),
+    generateMockupsBtnContainer: document.getElementById('generate-mockups-btn-container'),
+    generateMockupsBtn: document.getElementById('generate-mockups-btn'),
+    generateMockupsBtnText: document.getElementById('generate-mockups-btn-text'),
+    mockupsSection: document.getElementById('mockups-section'),
+    downloadAllMockupsBtn: document.getElementById('download-all-mockups-btn'),
+    mockupResultsContainer: document.getElementById('mockup-results-container'),
+    errorMessage: document.getElementById('error-message'),
+    errorText: document.getElementById('error-text'),
+    closeErrorBtn: document.getElementById('close-error-btn'),
+    enlargePreviewModal: document.getElementById('enlarge-preview-modal'),
+    modalContent: document.getElementById('modal-content'),
+    enlargedImage: document.getElementById('enlarged-image'),
+    closeModalBtn: document.getElementById('close-modal-btn'),
+};
+
+// --- HELPER & API FUNCTIONS ---
+const toBase64 = file => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = error => reject(error);
+});
+
+const generateImageWithRetry = async (payload, totalAttempts = 3) => {
+    let lastError;
+    for (let attempt = 1; attempt <= totalAttempts; attempt++) {
+        try {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${apiKey}`;
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            if (!response.ok) {
+                throw new Error(`API request failed with status ${response.status}`);
+            }
+            const result = await response.json();
+            const candidate = result?.candidates?.[0];
+            const base64Data = candidate?.content?.parts?.find((p) => p.inlineData)?.inlineData?.data;
+            if (base64Data) return `data:image/png;base64,${base64Data}`;
+            const finishReason = candidate?.finishReason;
+            lastError = new Error(`API failed to generate image. Reason: ${finishReason || 'Unknown'}.`);
+        } catch (error) {
+            lastError = error;
+            if (attempt < totalAttempts) await new Promise((res) => setTimeout(res, 1000 * Math.pow(2, attempt)));
+        }
+    }
+    throw new Error(`Image generation failed after ${totalAttempts} attempts. Last error: ${lastError?.message || 'Unknown error'}`);
+};
+
+const analyzeImageWithRetry = async (payload, totalAttempts = 3) => {
+    let lastError;
+    for (let attempt = 1; attempt <= totalAttempts; attempt++) {
+        try {
+            const apiKey = "";
+            const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-05-20:generateContent?key=${apiKey}`;
+            const response = await fetch(apiUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+            });
+            if (!response.ok) {
+                throw new Error(`API request failed with status ${response.status}`);
+            }
+            const result = await response.json();
+            const candidate = result?.candidates?.[0];
+            if (candidate?.content?.parts?.[0]?.text) {
+                let jsonString = candidate.content.parts[0].text;
+                const startIndex = jsonString.indexOf('{');
+                const endIndex = jsonString.lastIndexOf('}');
+                if (startIndex !== -1 && endIndex !== -1) {
+                    jsonString = jsonString.substring(startIndex, endIndex + 1);
+                }
+                return JSON.parse(jsonString);
+            }
+            lastError = new Error('API returned no text data or an unexpected response format.');
+        } catch (error) {
+            lastError = error;
+            if (attempt < totalAttempts) await new Promise((res) => setTimeout(res, 1000 * Math.pow(2, attempt)));
+        }
+    }
+    throw new Error(`Image analysis failed after ${totalAttempts} attempts. Last error: ${lastError?.message || 'Unknown error'}`);
+};
+
+const createDescriptionImage = (logo) => {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = "Anonymous";
+        img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+
+            const canvasWidth = 800, padding = 40, logoSize = 400, sectionSpacing = 30;
+            const titleFontSize = 28, textFontSize = 20, lineHeight = 30, colorSwatchSize = 24;
+
+            ctx.font = `bold ${titleFontSize}px 'Noto Sans TC', sans-serif`;
+            ctx.textBaseline = 'top';
+
+            const wrapText = (text, maxWidth) => {
+                const words = text.split('');
+                let lines = [];
+                if (words.length === 0) return lines;
+                let currentLine = words[0] || '';
+
+                for (let i = 1; i < words.length; i++) {
+                    const char = words[i];
+                    const testLine = currentLine + char;
+                    if (ctx.measureText(testLine).width > maxWidth && i > 0) {
+                        lines.push(currentLine);
+                        currentLine = char;
+                    } else {
+                        currentLine = testLine;
+                    }
+                }
+                lines.push(currentLine);
+                return lines;
+            };
+
+            let currentHeight = padding + logoSize + sectionSpacing;
+            ctx.font = `${textFontSize}px 'Noto Sans TC', sans-serif`;
+            const conceptLines = wrapText(logo.designConcept || '無', canvasWidth - padding * 2);
+            currentHeight += titleFontSize + 10 + (conceptLines.length * lineHeight) + sectionSpacing;
+            const colorsHeight = logo.colors?.length > 0 ? titleFontSize + 10 + (logo.colors.length * (colorSwatchSize + 10)) : titleFontSize + 10 + lineHeight;
+            currentHeight += colorsHeight + padding;
+
+            canvas.width = canvasWidth;
+            canvas.height = currentHeight;
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, (canvasWidth - logoSize) / 2, padding, logoSize, logoSize);
+            
+            let yPos = padding + logoSize + sectionSpacing;
+            ctx.fillStyle = '#111827';
+            ctx.font = `bold ${titleFontSize}px 'Noto Sans TC', sans-serif`;
+            ctx.fillText('設計創意說明', padding, yPos);
+            yPos += titleFontSize + 10;
+            ctx.font = `${textFontSize}px 'Noto Sans TC', sans-serif`;
+            conceptLines.forEach(line => {
+                ctx.fillText(line, padding, yPos);
+                yPos += lineHeight;
+            });
+            yPos += sectionSpacing;
+
+            ctx.fillStyle = '#111827';
+            ctx.font = `bold ${titleFontSize}px 'Noto Sans TC', sans-serif`;
+            ctx.fillText('顏色編號', padding, yPos);
+            yPos += titleFontSize + 10;
+
+            if (logo.colors?.length > 0) {
+                logo.colors.forEach(color => {
+                    ctx.fillStyle = color.hex;
+                    ctx.fillRect(padding, yPos, colorSwatchSize, colorSwatchSize);
+                    ctx.fillStyle = '#111827';
+                    ctx.font = `20px monospace`;
+                    ctx.fillText(color.hex.toUpperCase(), padding + colorSwatchSize + 15, yPos + 2);
+                    yPos += colorSwatchSize + 10;
+                });
+            } else {
+                ctx.font = `${textFontSize}px 'Noto Sans TC', sans-serif`;
+                ctx.fillText('無', padding, yPos);
+            }
+
+            canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Canvas to Blob failed')), 'image/png');
+        };
+        img.onerror = () => reject(new Error('Failed to load image for canvas drawing'));
+        img.src = logo.imageUrl;
+    });
+};
+
+// --- RENDER FUNCTIONS ---
+function renderPersonality() {
+    dom.personalityContainer.innerHTML = '';
+    Object.entries(options.personality).forEach(([group, traits]) => {
+        const groupDiv = document.createElement('div');
+        groupDiv.innerHTML = `<p class="font-semibold text-sm text-teal-600/80 mb-2">${group}</p>`;
+        const traitsDiv = document.createElement('div');
+        traitsDiv.className = 'flex flex-wrap gap-2';
+        traits.forEach(trait => {
+            const isSelected = state.personality.includes(trait);
+            const button = document.createElement('button');
+            button.textContent = trait;
+            button.className = `px-3 py-1 rounded-full text-xs transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed ${isSelected ? 'bg-teal-600 text-white font-semibold' : 'bg-gray-200 hover:bg-gray-300 text-gray-700'}`;
+            if (!isSelected && state.personality.length >= 8) button.disabled = true;
+            button.addEventListener('click', () => {
+                if (isSelected) {
+                    state.personality = state.personality.filter(p => p !== trait);
+                } else if (state.personality.length < 8) {
+                    state.personality.push(trait);
+                }
+                renderPersonality();
+            });
+            traitsDiv.appendChild(button);
+        });
+        groupDiv.appendChild(traitsDiv);
+        dom.personalityContainer.appendChild(groupDiv);
+    });
+    dom.personalityCounter.textContent = `已選 ${state.personality.length} / 8`;
+}
+
+function renderColorStyles() {
+    dom.colorStyleContainer.innerHTML = '';
+    options.colorStyle.forEach(opt => {
+        const isSelected = state.colorStyle === opt.value;
+        const div = document.createElement('div');
+        div.className = `rounded-lg p-4 cursor-pointer transition-all duration-200 border-2 ${isSelected ? 'border-teal-500 bg-teal-50' : 'border-gray-200 hover:border-gray-400 bg-white'}`;
+        div.innerHTML = `
+            <p class="font-semibold mb-1 ${isSelected ? 'text-teal-600' : 'text-gray-800'}">${opt.label}</p>
+            <p class="text-xs text-gray-500">${opt.description}</p>`;
+        div.addEventListener('click', () => {
+            state.colorStyle = opt.value;
+            renderColorStyles();
+        });
+        dom.colorStyleContainer.appendChild(div);
+    });
+}
+
+function renderCustomColors() {
+    dom.customColorsContainer.innerHTML = '';
+    state.customColors.forEach(color => {
+        const chip = document.createElement('div');
+        chip.className = 'flex items-center bg-gray-200 text-gray-700 text-sm font-semibold px-3 py-1 rounded-full';
+        chip.innerHTML = `
+            <span class="w-4 h-4 rounded-full mr-2 border border-black/20" style="background-color: ${color};"></span>
+            <span>${color.toUpperCase()}</span>
+            <button class="ml-2 -mr-1 p-0.5 rounded-full hover:bg-black/10">${icons.xmark('w-3 h-3')}</button>`;
+        chip.querySelector('button').addEventListener('click', () => {
+            state.customColors = state.customColors.filter(c => c !== color);
+            renderCustomColors();
+        });
+        dom.customColorsContainer.appendChild(chip);
+    });
+}
+
+function renderFontStyles() {
+    dom.fontStyleContainer.innerHTML = '';
+    options.fontStyle.forEach(opt => {
+        const isSelected = state.fontStyle === opt.value;
+        const div = document.createElement('div');
+        div.className = `rounded-lg overflow-hidden cursor-pointer transition-all duration-200 border-2 ${isSelected ? 'border-teal-500' : 'border-gray-200 hover:border-gray-400'}`;
+        div.innerHTML = `
+            <div class="bg-gray-100 h-16 flex items-center justify-center">
+                <img src="${opt.imageUrl}" alt="${opt.label}" class="max-h-full max-w-full p-2" onerror="this.onerror=null; this.src='https://placehold.co/300x100/e5e7eb/4b5563?text=Error';">
+            </div>
+            <p class="p-2 text-xs text-center font-medium ${isSelected ? 'bg-teal-600 text-white' : 'bg-white text-gray-700'}">${opt.label}</p>`;
+        div.addEventListener('click', () => {
+            state.fontStyle = opt.value;
+            renderFontStyles();
+        });
+        dom.fontStyleContainer.appendChild(div);
+    });
+}
+
+function renderIconStyles() {
+    dom.iconStyleContainer.innerHTML = '';
+    const isMax = state.iconStyle.length >= 10;
+    options.iconStyle.forEach(opt => {
+        const isSelected = state.iconStyle.includes(opt.value);
+        const div = document.createElement('div');
+        div.className = `rounded-lg p-4 cursor-pointer transition-all duration-200 border-2 ${isSelected ? 'border-teal-500 bg-teal-50' : 'border-gray-200 hover:border-gray-400 bg-white'} ${!isSelected && isMax ? 'opacity-50 cursor-not-allowed' : ''}`;
+        div.innerHTML = `
+            <p class="font-semibold mb-1 ${isSelected ? 'text-teal-600' : 'text-gray-800'}">${opt.label}</p>
+            <p class="text-xs text-gray-500">${opt.description}</p>`;
+        div.addEventListener('click', () => {
+            if (isSelected) {
+                state.iconStyle = state.iconStyle.filter(item => item !== opt.value);
+            } else if (!isMax) {
+                state.iconStyle.push(opt.value);
+            }
+            renderIconStyles();
+        });
+        dom.iconStyleContainer.appendChild(div);
+    });
+    dom.iconStyleCounter.textContent = `已選 ${state.iconStyle.length} / 10`;
+}
+
+function renderUseCases() {
+    dom.useCasesContainer.innerHTML = '';
+    options.useCases.forEach(opt => {
+        const isSelected = state.useCases.includes(opt.label);
+        const button = document.createElement('button');
+        button.className = `p-2 rounded-lg text-sm text-center transition-colors duration-200 ${isSelected ? 'bg-teal-600 text-white font-semibold' : 'bg-gray-200 hover:bg-gray-300 text-gray-700'}`;
+        button.textContent = opt.label;
+        button.addEventListener('click', () => {
+            if (isSelected) {
+                state.useCases = state.useCases.filter(item => item !== opt.label);
+            } else {
+                state.useCases.push(opt.label);
+            }
+            renderUseCases();
+            renderSelectedUseCases();
+        });
+        dom.useCasesContainer.appendChild(button);
+    });
+}
+
+function renderSelectedUseCases() {
+    dom.selectedUseCasesContainer.innerHTML = '';
+    state.useCases.forEach(uc => {
+        const chip = document.createElement('div');
+        chip.className = 'flex items-center bg-gray-200 text-gray-700 text-sm font-semibold px-3 py-1 rounded-full';
+        chip.innerHTML = `<span>${uc}</span><button class="ml-2 -mr-1 p-0.5 rounded-full hover:bg-black/10">${icons.xmark('w-3 h-3')}</button>`;
+        chip.querySelector('button').addEventListener('click', () => {
+            state.useCases = state.useCases.filter(item => item !== uc);
+            renderUseCases();
+            renderSelectedUseCases();
+        });
+        dom.selectedUseCasesContainer.appendChild(chip);
+    });
+}
+
+function createLogoCard(logo, index) {
+    const card = document.createElement('div');
+    const isSelected = state.selectedLogoIndex === index;
+    card.className = `rounded-lg overflow-hidden bg-white border border-gray-200 flex flex-col h-full shadow-sm hover:shadow-lg transition-shadow ${isSelected ? "ring-2 ring-teal-500 ring-offset-2" : ""}`;
+    
+    let contentHTML = '';
+    switch(logo.status) {
+        case 'pending':
+        case 'regenerating':
+            contentHTML = `<div class="bg-gray-100 aspect-square relative flex items-center justify-center animate-pulse">${icons.loadingSpinnerLarge}</div><div class="p-3 flex flex-col flex-grow"><h4 class="font-bold text-sm text-gray-800">${logo.id}</h4></div>`;
+            break;
+        case 'failed':
+             contentHTML = `<div class="bg-gray-100 aspect-square relative"><div class="w-full h-full flex flex-col p-4 text-center items-center justify-center border-2 border-dashed border-red-400"><p class="text-red-600 text-sm mb-2">生成失敗</p><button data-action="regenerate" class="px-3 py-1 text-xs bg-teal-600 text-white rounded-md hover:bg-teal-700">重試</button></div></div><div class="p-3 flex flex-col flex-grow"><h4 class="font-bold text-sm text-gray-800">${logo.id}</h4></div>`;
+            break;
+        case 'analyzing':
+            contentHTML = `<div class="bg-gray-100 aspect-square relative"><img src="${logo.imageUrl}" class="w-full h-full object-cover"></div><div class="p-3 flex flex-col flex-grow"><h4 class="font-bold text-sm text-gray-800">${logo.id}</h4><div class="flex-grow flex items-center justify-center min-h-[4.5rem] my-3">${icons.loadingSpinner}<p class="text-xs text-gray-500 ml-2">分析中....</p></div></div>`;
+            break;
+        case 'success':
+            const colorsHTML = (logo.colors || []).map(c => `
+                <div class="flex items-center gap-1.5">
+                    <div class="w-3 h-3 rounded-full border border-gray-300" style="background-color: ${c.hex};"></div>
+                    <span class="text-xs text-gray-600 font-mono">${c.hex}</span>
+                </div>`).join('');
+            contentHTML = `
+                <div class="bg-gray-100 aspect-square relative">
+                    <img src="${logo.imageUrl}" alt="生成結果 ${logo.id}" class="w-full h-full object-cover">
+                </div>
+                <div class="p-3 flex flex-col flex-grow">
+                    <h4 class="font-bold text-sm text-gray-800">${logo.id}</h4>
+                    <p class="text-xs text-gray-500 mt-1 flex-grow min-h-[4.5rem]">${logo.designConcept || '無法分析設計理念。'}</p>
+                    <div class="flex flex-wrap gap-x-3 gap-y-1 my-3">${colorsHTML}</div>
+                    <div class="flex justify-around items-center mt-auto border-t border-gray-200 pt-2 -mx-3 px-3">
+                        <button data-action="preview" ${!logo.imageUrl ? 'disabled' : ''} class="text-gray-500 hover:text-teal-600 disabled:opacity-30 disabled:cursor-not-allowed" title="放大預覽">${icons.eye}</button>
+                        <button data-action="regenerate" class="text-gray-500 hover:text-teal-600" title="再次生成">${icons.arrowPath}</button>
+                        <button data-action="download" ${!logo.imageUrl ? 'disabled' : ''} class="text-gray-500 hover:text-teal-600 disabled:opacity-30 disabled:cursor-not-allowed" title="下載">${icons.download}</button>
+                    </div>
+                </div>`;
+            break;
+    }
+    card.innerHTML = contentHTML;
+
+    card.addEventListener('click', (e) => {
+        const action = e.target.closest('button')?.dataset.action;
+        if (action) {
+             e.stopPropagation();
+            if (action === 'regenerate') regenerateLogoAtIndex(index);
+            if (action === 'download') downloadImage(logo.imageUrl, logo.id);
+            if (action === 'preview') showEnlargePreview(logo.imageUrl);
+        } else {
+             state.selectedLogoIndex = index;
+             renderAllLogos();
+             dom.generateMockupsBtnContainer.classList.remove('hidden');
+        }
+    });
+
+    return card;
+}
+
+function createMockupCard(mockup, index) {
+    const card = document.createElement('div');
+    card.className = 'rounded-lg overflow-hidden group relative bg-gray-100 aspect-square';
+
+    let contentHTML = '';
+     if (mockup.status === 'pending' || mockup.status === 'regenerating') {
+         card.classList.add('flex', 'flex-col', 'items-center', 'justify-center', 'animate-pulse');
+         contentHTML = `${icons.loadingSpinnerLarge}<p class="text-sm text-gray-500 mt-2">${mockup.status === 'regenerating' ? '更新中...' : mockup.useCase}</p>`;
+    } else if (mockup.status === 'failed') {
+        card.classList.add('border-2', 'border-dashed', 'border-red-400', 'flex', 'flex-col', 'p-4', 'text-center', 'items-center', 'justify-center');
+        contentHTML = `<p class="text-red-600 text-sm mb-2">生成失敗</p><button data-action="regenerate" class="px-3 py-1 text-xs bg-teal-600 text-white rounded-md hover:bg-teal-700">重試</button><p class="text-xs text-gray-400 mt-2">${mockup.useCase}</p>`;
+    } else {
+        contentHTML = `
+            <img src="${mockup.imageUrl}" alt="Mockup for ${mockup.useCase}" class="w-full h-full object-cover" />
+            <div class="absolute inset-0 bg-black/80 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center p-2 gap-2">
+                <p class="text-white text-center font-bold absolute top-2">${mockup.useCase}</p>
+                 <div class="flex flex-col gap-2 w-4/5">
+                    <button data-action="preview" class="w-full text-center py-2 text-sm bg-teal-500 text-white rounded-md hover:bg-teal-600 transition-colors font-semibold">放大預覽</button>
+                    <div class="flex justify-center gap-2">
+                        <button data-action="regenerate" class="p-2 rounded-full bg-white/20 text-white hover:bg-white/40 transition-colors" title="再次生成">${icons.arrowPath}</button>
+                        <button data-action="download" class="p-2 rounded-full bg-white/20 text-white hover:bg-white/40 transition-colors" title="下載">${icons.download}</button>
+                    </div>
+                </div>
+            </div>`;
+    }
+    card.innerHTML = contentHTML;
+    
+    card.addEventListener('click', (e) => {
+        const action = e.target.closest('button')?.dataset.action;
+        if (action) {
+            e.stopPropagation();
+            if (action === 'regenerate') regenerateMockupAtIndex(index);
+            if (action === 'download') downloadImage(mockup.imageUrl, mockup.useCase);
+            if (action === 'preview') showEnlargePreview(mockup.imageUrl);
+        }
+    });
+
+    return card;
+}
+
+function renderAllLogos() {
+    dom.logoResultsContainer.innerHTML = '';
+    state.generatedLogos.forEach((logo, index) => {
+        dom.logoResultsContainer.appendChild(createLogoCard(logo, index));
+    });
+}
+
+function renderAllMockups() {
+    dom.mockupResultsContainer.innerHTML = '';
+    state.generatedMockups.forEach((mockup, index) => {
+        dom.mockupResultsContainer.appendChild(createMockupCard(mockup, index));
+    });
+}
+
+
+// --- EVENT HANDLERS & LOGIC ---
+
+function showError(message) {
+    dom.errorText.textContent = message;
+    dom.errorMessage.classList.remove('hidden');
+}
+
+function downloadImage(imageUrl, id) {
+    fetch(imageUrl)
+        .then(response => response.blob())
+        .then(blob => {
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = `TONY_STUDIO_LOGO_${id.replace(/[\s/]/g, '_')}.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }).catch(e => {
+            showError('下載圖片失敗。');
+            console.error("下載失敗: ", e);
+        });
+}
+
+async function handleDownloadAll(type) {
+    const itemsToZip = type === 'mockups' ? state.generatedMockups : state.generatedLogos;
+    const zipFileName = type === 'mockups' ? 'TONY_STUDIO_MOCKUPS.zip' : 'TONY_STUDIO_LOGOS.zip';
+
+    if (!window.JSZip) {
+        showError('下載工具尚未載入完成，請稍後再試。');
+        return;
+    }
+    const zip = new window.JSZip();
+    const successfulItems = itemsToZip.filter(item => item.status === 'success' && item.imageUrl);
+    
+    if(successfulItems.length === 0) {
+         showError('沒有可供下載的成功圖片。');
+        return;
+    }
+
+    for (const item of successfulItems) {
+        const baseName = `TONY_STUDIO_${(item.id || item.useCase).replace(/[\s/]/g, '_')}`;
+        try {
+            const response = await fetch(item.imageUrl);
+            zip.file(`${baseName}.png`, await response.blob());
+            if (type === 'logos' && item.id) {
+                const descBlob = await createDescriptionImage(item);
+                zip.file(`${baseName}_圖文說明.png`, descBlob);
+            }
+        } catch(e) { console.error("無法下載或創建圖片: ", (item.id || item.useCase), e); }
+    }
+    zip.generateAsync({ type: 'blob' }).then(content => {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(content);
+        link.download = zipFileName;
+        link.click();
+    });
+}
+
+function buildBasePrompt() {
+    let prompt = `**1. Logo Specifications**:\n`;
+    prompt += `- **Company Name**: "${state.brandName}"\n`;
+    if (state.slogan) prompt += `- **Slogan**: "${state.slogan}"\n`;
+    const finalIndustry = state.industry === '自訂...' ? state.customIndustry : state.industry;
+    prompt += `- **Industry**: ${finalIndustry}\n`;
+    if (state.personality.length > 0) prompt += `- **Personality Traits**: ${state.personality.join(', ')}\n`;
+    if (state.colorStyle) prompt += `- **Color Palette Style**: "${state.colorStyle}"\n`;
+    if (state.customColors.length > 0) prompt += `- **Additional Custom Colors**: ${state.customColors.join(', ')}\n`;
+    if (state.fontStyle === 'AI智慧生成') {
+        prompt += `- **Font Style**: Intelligently select a font style that best fits the brand's industry and personality traits.\n`;
+    } else if (state.fontStyle) {
+        prompt += `- **Font Style**: ${state.fontStyle}\n`;
+    }
+    if (state.iconStyle.length > 0) prompt += `- **Iconography Style**: ${state.iconStyle.join(', ')}. The icon should be creative and relevant to the brand.\n`;
+    if (state.specialRequests) prompt += `- **Special Instructions**: ${state.specialRequests}\n`;
+    prompt += `\n**2. Design Principles**:\n- **Clarity & Simplicity**: The logo must be clean, modern, easily recognizable, and memorable.\n- **Versatility**: It should look good in both large and small sizes.\n`;
+    return prompt;
+}
+
+async function runLogoGeneration(index) {
+    updateLogoState(index, { status: 'regenerating', designConcept: null, colors: [] });
+    try {
+        const basePrompt = buildBasePrompt();
+        let finalPrompt = `**Task**: Design a professional, standard logo for a company.\n\n${basePrompt}\n**3. Format**: High-resolution, vector-style graphic on a **clean, solid white background**. This is a standard logo design, **NOT a mockup**.\n**CRITICAL INSTRUCTION**: The output image must ONLY contain the logo itself. No background scenes, no mockups. Create a unique design variant (${index + 1}).`;
+
+        const imagePayload = { contents: [{ parts: [{ text: finalPrompt }] }] };
+        if (state.referenceImage) {
+             imagePayload.contents[0].parts.unshift({ text: "Use the following image as inspiration or as a style to avoid, as per the user's request. DO NOT copy it." });
+             imagePayload.contents[0].parts.push({ inlineData: { mimeType: "image/png", data: state.referenceImage } });
+        }
+        
+        const imageUrl = await generateImageWithRetry(imagePayload);
+        updateLogoState(index, { status: 'analyzing', imageUrl });
+
+        const logoBase64 = imageUrl.split(',')[1];
+        const analysisPrompt = `Analyze the provided logo image. Respond ONLY with a valid JSON object following this exact schema:\n{\n  "designConcept": "A brief, creative explanation of the logo's design, symbolism, and how it relates to the brand's identity. Write it in Traditional Chinese (繁體中文) in 50-70 characters. IMPORTANT: All double quotes inside this string value MUST be escaped with a backslash (e.g., \\"example\\").",\n  "colors": [\n    {"hex": "#RRGGBB"},\n    {"hex": "#RRGGBB"}\n  ]\n}\nIdentify up to 4 primary colors from the logo. Ensure the hex codes are accurate.`;
+        const analysisPayload = { contents: [{ parts: [ { text: analysisPrompt }, { inlineData: { mimeType: "image/png", data: logoBase64 } } ] }], generationConfig: { responseMimeType: "application/json" } };
+        
+        const analysisResult = await analyzeImageWithRetry(analysisPayload);
+        updateLogoState(index, { status: 'success', designConcept: analysisResult.designConcept, colors: analysisResult.colors });
+    } catch (err) {
+        console.error(`Failed for logo ${index+1}:`, err);
+        updateLogoState(index, { status: 'failed' });
+    }
+}
+
+function updateLogoState(index, newProps) {
+    state.generatedLogos[index] = { ...state.generatedLogos[index], ...newProps };
+    renderAllLogos();
+}
+
+async function regenerateLogoAtIndex(index) {
+    await runLogoGeneration(index);
+}
+
+async function runMockupGeneration(index, useCaseLabel) {
+    if (state.selectedLogoIndex === null) {
+        updateMockupState(index, { status: 'failed' });
+        return;
+    }
+    const selectedLogo = state.generatedLogos[state.selectedLogoIndex];
+    if (!selectedLogo || selectedLogo.status !== 'success' || !selectedLogo.imageUrl) {
+        updateMockupState(index, { status: 'failed' });
+        return;
+    }
+    updateMockupState(index, { status: 'regenerating' });
+    
+    try {
+        const logoBase64 = selectedLogo.imageUrl.split(',')[1];
+        const prompt = `**Task**: Place the provided logo onto a realistic mockup scene.\n\n**Mockup Scene**: Create a high-quality, realistic mockup of a **${useCaseLabel}**.\n\n**CRITICAL INSTRUCTION**: The provided logo must be clearly and naturally integrated into the mockup scene. Do not alter the logo design. The final image should be the complete mockup.`;
+        const payload = { contents: [{ parts: [ { text: "This is the logo to use:" }, { inlineData: { mimeType: "image/png", data: logoBase64 } }, { text: prompt } ]}] };
+        const imageUrl = await generateImageWithRetry(payload);
+        updateMockupState(index, { status: 'success', imageUrl });
+    } catch (err) {
+        console.error(`Failed for mockup ${useCaseLabel}:`, err);
+        updateMockupState(index, { status: 'failed' });
+    }
+}
+
+function updateMockupState(index, newProps) {
+    state.generatedMockups[index] = { ...state.generatedMockups[index], ...newProps };
+    renderAllMockups();
+}
+
+async function regenerateMockupAtIndex(index) {
+    const mockupItem = state.generatedMockups[index];
+    if (mockupItem) await runMockupGeneration(index, mockupItem.useCase);
+}
+
+async function handleGenerateLogos() {
+    const finalIndustry = state.industry === '自訂...' ? state.customIndustry : state.industry;
+    if (!state.brandName || !finalIndustry || state.personality.length === 0 || (state.colorStyle === '' && state.customColors.length === 0) || state.fontStyle === '' || state.iconStyle.length === 0) {
+        showError("請確保 1-3 項的必填欄位都已填寫！");
+        window.scrollTo(0, 0);
+        return;
+    }
+
+    state.isGeneratingLogos = true;
+    updateGenerateButtonUI(dom.generateLogosBtn, dom.generateLogosBtnText, true, 'LOGO 設計生成中...');
+    
+    state.generationStep = 'logos';
+    state.selectedLogoIndex = null;
+    state.generatedMockups = [];
+    dom.resultsSection.classList.remove('hidden');
+    dom.mockupsSection.classList.add('hidden');
+    dom.logosHeader.textContent = 'STEP 1: 請選擇一款您喜歡的 LOGO';
+    dom.resultsSection.scrollIntoView({ behavior: 'smooth' });
+
+    const numToGenerate = 10;
+    state.generatedLogos = Array.from({ length: numToGenerate }, (_, i) => ({ id: `設計稿 ${i + 1}`, status: 'pending' }));
+    renderAllLogos();
+
+    for (let i = 0; i < numToGenerate; i++) {
+        await runLogoGeneration(i);
+    }
+    state.isGeneratingLogos = false;
+    updateGenerateButtonUI(dom.generateLogosBtn, dom.generateLogosBtnText, false, 'STEP 1: 生成 LOGO 設計');
+    dom.downloadAllLogosBtn.classList.remove('hidden');
+}
+
+async function handleGenerateMockups() {
+    if (state.selectedLogoIndex === null) {
+        showError("請先選擇一款您喜歡的 LOGO 設計稿！");
+        return;
+    }
+    const selectedLogo = state.generatedLogos[state.selectedLogoIndex];
+    if (!selectedLogo || selectedLogo.status !== 'success' || !selectedLogo.imageUrl) {
+        showError("所選的 LOGO 無法用於生成預覽，請選擇一個已成功生成的設計稿。");
+        return;
+    }
+
+    state.isGeneratingMockups = true;
+    updateGenerateButtonUI(dom.generateMockupsBtn, dom.generateMockupsBtnText, true, 'Mockup 生成中...');
+    
+    state.generationStep = 'mockups';
+    dom.mockupsSection.classList.remove('hidden');
+    dom.logosHeader.textContent = 'STEP 1: 已選擇 LOGO，可更換';
+    
+    const useCasesForGeneration = state.useCases.length > 0 ? state.useCases : options.useCases.map(u => u.label);
+    state.generatedMockups = useCasesForGeneration.map(ucLabel => ({ useCase: ucLabel, status: 'pending' }));
+    renderAllMockups();
+    
+    dom.mockupsSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    
+    for (let i = 0; i < useCasesForGeneration.length; i++) {
+         await runMockupGeneration(i, useCasesForGeneration[i]);
+    }
+    state.isGeneratingMockups = false;
+    updateGenerateButtonUI(dom.generateMockupsBtn, dom.generateMockupsBtnText, false, 'STEP 2: 生成 Mockup 預覽');
+    dom.downloadAllMockupsBtn.classList.remove('hidden');
+}
+
+function updateGenerateButtonUI(button, textElement, isLoading, loadingText) {
+    button.disabled = isLoading;
+    if (isLoading) {
+        textElement.innerHTML = `${icons.loadingSpinner} <span>${loadingText}</span>`;
+    } else {
+        textElement.innerHTML = `${icons.sparkles} <span>${loadingText}</span>`;
+    }
+}
+
+function showEnlargePreview(imageUrl) {
+    if (!imageUrl) return;
+    dom.enlargedImage.src = imageUrl;
+    dom.enlargePreviewModal.classList.remove('hidden', 'modal-leave');
+    dom.modalContent.classList.remove('modal-content-leave');
+    dom.enlargePreviewModal.classList.add('modal-enter');
+    dom.modalContent.classList.add('modal-content-enter');
+}
+
+function hideEnlargePreview() {
+    dom.enlargePreviewModal.classList.remove('modal-enter');
+    dom.modalContent.classList.remove('modal-content-enter');
+    dom.enlargePreviewModal.classList.add('modal-leave');
+    dom.modalContent.classList.add('modal-content-leave');
+    setTimeout(() => {
+        dom.enlargePreviewModal.classList.add('hidden');
+    }, 300);
+}
+
+// --- INITIALIZATION ---
+function initialize() {
+    // Populate form options
+    options.industry.forEach(opt => dom.industry.innerHTML += `<option value="${opt.value}">${opt.label}</option>`);
+    renderPersonality();
+    renderColorStyles();
+    renderFontStyles();
+    renderIconStyles();
+    renderUseCases();
+
+    // Add event listeners
+    dom.brandName.addEventListener('input', e => state.brandName = e.target.value);
+    dom.slogan.addEventListener('input', e => state.slogan = e.target.value);
+    dom.industry.addEventListener('change', e => {
+        state.industry = e.target.value;
+        dom.customIndustryContainer.classList.toggle('hidden', state.industry !== '自訂...');
+    });
+    dom.customIndustry.addEventListener('input', e => state.customIndustry = e.target.value);
+    dom.addCustomColorBtn.addEventListener('click', () => {
+        const newColor = dom.colorPicker.value;
+        if (newColor && !state.customColors.includes(newColor)) {
+            state.customColors.push(newColor);
+            renderCustomColors();
+        }
+    });
+    dom.addCustomUseCaseBtn.addEventListener('click', () => {
+        const newUseCase = dom.customUseCaseInput.value.trim();
+        if (newUseCase && !state.useCases.includes(newUseCase)) {
+            state.useCases.push(newUseCase);
+            renderSelectedUseCases();
+        }
+        dom.customUseCaseInput.value = '';
+    });
+    dom.uploadImageBtn.addEventListener('click', () => dom.imageFileInput.click());
+    dom.imageFileInput.addEventListener('change', async (e) => {
+        if (e.target.files.length > 0) {
+            state.referenceImage = await toBase64(e.target.files[0]);
+            dom.imageUploaderPreview.innerHTML = `
+                <img src="data:image/png;base64,${state.referenceImage}" alt="參考圖片" class="w-full h-full object-contain rounded-md p-2" />
+                <button id="remove-image-btn" class="absolute top-2 right-2 p-1 bg-black/50 rounded-full text-white hover:bg-black/80">${icons.xmark('w-4 h-4')}</button>`;
+            dom.uploadImageBtn.textContent = '更換參考圖片';
+            document.getElementById('remove-image-btn').addEventListener('click', () => {
+                state.referenceImage = null;
+                dom.imageFileInput.value = '';
+                dom.imageUploaderPreview.innerHTML = `<p class="text-gray-500 text-sm">上傳喜歡的 Logo 或想避免的風格</p>`;
+                dom.uploadImageBtn.textContent = '上傳參考圖片';
+            });
+        }
+    });
+    dom.specialRequests.addEventListener('input', e => state.specialRequests = e.target.value);
+    dom.generateLogosBtn.addEventListener('click', handleGenerateLogos);
+    dom.generateMockupsBtn.addEventListener('click', handleGenerateMockups);
+    
+    dom.downloadAllLogosBtn.addEventListener('click', () => handleDownloadAll('logos'));
+    dom.downloadAllMockupsBtn.addEventListener('click', () => handleDownloadAll('mockups'));
+
+    dom.closeErrorBtn.addEventListener('click', () => dom.errorMessage.classList.add('hidden'));
+    dom.enlargePreviewModal.addEventListener('click', hideEnlargePreview);
+    dom.closeModalBtn.addEventListener('click', hideEnlargePreview);
+    dom.modalContent.addEventListener('click', e => e.stopPropagation());
+}
+
+// --- RUN ---
+initialize();
+
+</script>
+</body>
+</html>
